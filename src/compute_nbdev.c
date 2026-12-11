@@ -1,4 +1,5 @@
 #include "edgeR.h"
+#include <float.h>
 
 /* function to compute the unit deviance and the sum
  *
@@ -115,6 +116,15 @@ double compute_unit_nb_deviance (double y, double mu, double phi)
     const double one_tenthousandth=1e-4, mildly_low_value=1e-8, one_million=1e6;
 
     double out;
+
+    /* At zero counts the NB deviance has an exact closed form. */
+    if (y == 0) {
+        const double product = mu * phi;
+        if (product < DBL_EPSILON)
+            return 2 * mu;  /* includes the Poisson limit */
+        const double log_term = R_FINITE(product) ? log1p(product) : log(mu) + log(phi);
+        return 2 * log_term / phi;
+    }
 
     // We add a small value to protect against zero during division and logging.
     y+=mildly_low_value;
